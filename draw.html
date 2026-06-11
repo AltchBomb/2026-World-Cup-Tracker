@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 World Cup Draw</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2330;
+    --border: #2d3748;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --gold: #f0b429;
+    --tier1: #e5484d;
+    --tier2: #f76808;
+    --tier3: #f0b429;
+    --tier4: #46a758;
+    --tier5: #0091ff;
+    --tier6: #8e4ec6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 { font-size: 2rem; letter-spacing: 0.5px; }
+  header h1 .gold { color: var(--gold); }
+  header p { color: var(--muted); margin-top: 6px; }
+
+  .controls {
+    display: flex; gap: 12px; justify-content: center; align-items: center;
+    flex-wrap: wrap; margin-bottom: 28px;
+  }
+  .controls label { color: var(--muted); font-size: 0.9rem; }
+  .controls input {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 14px; border-radius: 8px; font-size: 0.95rem; width: 220px;
+  }
+  button {
+    background: var(--accent); color: #0d1117; border: none; font-weight: 700;
+    padding: 11px 22px; border-radius: 8px; font-size: 0.95rem; cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  button.draw-btn { background: var(--gold); font-size: 1.05rem; padding: 13px 32px; }
+
+  .seed-display {
+    text-align: center; color: var(--muted); font-size: 0.85rem;
+    margin-bottom: 20px; font-family: ui-monospace, monospace;
+  }
+
+  .status-banner {
+    text-align: center; font-size: 1.15rem; font-weight: 600;
+    min-height: 32px; margin-bottom: 20px;
+  }
+  .status-banner .pick { color: var(--gold); }
+
+  .boards { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+  @media (max-width: 900px) { .boards { grid-template-columns: 1fr; } }
+
+  .results-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px;
+  }
+  .participant-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .participant-card.active {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(240, 180, 41, 0.25);
+  }
+  .participant-card h3 {
+    font-size: 1.05rem; margin-bottom: 10px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .slot {
+    display: flex; align-items: center; gap: 8px; padding: 5px 8px;
+    border-radius: 6px; font-size: 0.88rem; margin-bottom: 4px;
+    background: var(--panel-2); color: var(--muted); min-height: 30px;
+  }
+  .slot .tier-dot {
+    width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+    background: var(--border);
+  }
+  .slot.filled { color: var(--text); }
+  .slot.filled.reveal { animation: pop 0.45s ease; }
+  @keyframes pop {
+    0% { transform: scale(0.85); opacity: 0; background: var(--gold); color: #0d1117; }
+    60% { transform: scale(1.04); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .t1 { background: var(--tier1) !important; }
+  .t2 { background: var(--tier2) !important; }
+  .t3 { background: var(--tier3) !important; }
+  .t4 { background: var(--tier4) !important; }
+  .t5 { background: var(--tier5) !important; }
+  .t6 { background: var(--tier6) !important; }
+
+  .sidebar { display: flex; flex-direction: column; gap: 16px; }
+  .tier-panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px;
+  }
+  .tier-panel h4 { font-size: 0.85rem; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .tier-panel .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-size: 0.75rem; padding: 3px 9px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    transition: opacity 0.3s;
+  }
+  .chip.taken { opacity: 0.25; text-decoration: line-through; }
+
+  .audit {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; margin-top: 24px;
+  }
+  .audit h3 { margin-bottom: 10px; font-size: 1rem; }
+  .audit pre {
+    font-family: ui-monospace, monospace; font-size: 0.8rem; color: var(--muted);
+    white-space: pre-wrap; max-height: 280px; overflow-y: auto;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🏆 <span class="gold">2026 World Cup</span> Sweepstake Draw</h1>
+    <p>48 teams · 6 tiers ranked by live title odds · 8 participants · 6 teams each</p>
+  </header>
+
+  <div class="controls">
+    <label for="seed-input">Seed (optional, for reproducible draw)</label>
+    <input id="seed-input" type="text" placeholder="leave blank for random">
+    <button class="draw-btn" id="start-btn">Start Draw</button>
+    <button class="secondary" id="instant-btn">Instant Result</button>
+    <button class="secondary hidden" id="reset-btn">Reset</button>
+    <button class="secondary hidden" id="copy-btn">Copy Results</button>
+  </div>
+
+  <div class="seed-display" id="seed-display"></div>
+  <div class="status-banner" id="status"></div>
+
+  <div class="boards">
+    <div class="results-grid" id="results-grid"></div>
+    <div class="sidebar" id="sidebar"></div>
+  </div>
+
+  <div class="audit hidden" id="audit">
+    <h3>Audit Log</h3>
+    <pre id="audit-log"></pre>
+  </div>
+</div>
+
+<script>
+// ---- Data: 48 qualified teams ranked 1-48 by title odds (ESPN, June 2026) ----
+const TIERS = [
+  { name: "Tier 1 — Favourites",   teams: ["Spain", "France", "England", "Portugal", "Argentina", "Brazil", "Germany", "Netherlands"] },
+  { name: "Tier 2 — Contenders",   teams: ["Norway", "Belgium", "Colombia", "Morocco", "USA", "Switzerland", "Uruguay", "Japan"] },
+  { name: "Tier 3 — Outsiders",    teams: ["Mexico", "Ecuador", "Türkiye", "Croatia", "Senegal", "Sweden", "Austria", "Canada"] },
+  { name: "Tier 4 — Dark Horses",  teams: ["Scotland", "Côte d'Ivoire", "Czechia", "Paraguay", "Egypt", "Ghana", "Algeria", "South Korea"] },
+  { name: "Tier 5 — Long Shots",   teams: ["Bosnia and Herzegovina", "Tunisia", "Australia", "Iran", "Congo DR", "Saudi Arabia", "South Africa", "Panama"] },
+  { name: "Tier 6 — Minnows",      teams: ["Cape Verde", "Qatar", "Uzbekistan", "New Zealand", "Iraq", "Jordan", "Curaçao", "Haiti"] },
+];
+
+const PARTICIPANTS = ["Michael", "Alan A", "David", "Alan J", "Anthony", "Gary", "Adam", "Sam"];
+
+// ---- Seeded RNG: xmur3 string hash -> mulberry32 ----
+function xmur3(str) {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return function () {
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h ^= h >>> 16) >>> 0;
+  };
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function makeRng(seedStr) {
+  const seedFn = xmur3(seedStr);
+  return mulberry32(seedFn());
+}
+function shuffle(arr, rng) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ---- Draw logic: pure, deterministic from seed ----
+// For each tier: a fresh random draw order is generated for the participants,
+// then each participant (in that order) draws a random team from the pool of
+// teams still remaining in the tier. A picked team is removed and can never
+// be drawn again.
+function computeDraw(seed) {
+  const rng = makeRng(seed);
+  const audit = [`Seed: ${seed}`, ""];
+  const results = Object.fromEntries(PARTICIPANTS.map(p => [p, []]));
+  const picks = []; // flat reveal sequence: {tierIdx, participant, team, pickNum, order}
+
+  TIERS.forEach((tier, tierIdx) => {
+    const order = shuffle(PARTICIPANTS, rng);
+    const remaining = tier.teams.slice();
+
+    audit.push(`--- ${tier.name} ---`);
+    audit.push(`Draw order: ${order.join(", ")}`);
+
+    order.forEach((participant, pickNum) => {
+      const idx = Math.floor(rng() * remaining.length);
+      const team = remaining.splice(idx, 1)[0];
+      results[participant][tierIdx] = team;
+      picks.push({ tierIdx, participant, team, pickNum, order });
+      audit.push(`  Pick ${pickNum + 1}: ${participant} drew ${team}` +
+                 (remaining.length ? ` (remaining: ${remaining.join(", ")})` : " (tier empty)"));
+    });
+    audit.push("");
+  });
+
+  return { results, picks, audit };
+}
+
+// ---- UI ----
+const grid = document.getElementById("results-grid");
+const sidebar = document.getElementById("sidebar");
+const statusEl = document.getElementById("status");
+const seedDisplay = document.getElementById("seed-display");
+const auditBox = document.getElementById("audit");
+const auditLog = document.getElementById("audit-log");
+const startBtn = document.getElementById("start-btn");
+const instantBtn = document.getElementById("instant-btn");
+const resetBtn = document.getElementById("reset-btn");
+const copyBtn = document.getElementById("copy-btn");
+const seedInput = document.getElementById("seed-input");
+
+let currentDraw = null;
+let revealTimer = null;
+
+function slugify(s) { return s.replace(/[^a-zA-Z0-9]/g, "-"); }
+
+function renderBoard() {
+  grid.innerHTML = PARTICIPANTS.map(p => `
+    <div class="participant-card" id="card-${slugify(p)}">
+      <h3>${p}</h3>
+      ${TIERS.map((_, t) => `
+        <div class="slot" id="slot-${slugify(p)}-${t}">
+          <span class="tier-dot" data-tier="${t}"></span>
+          <span class="slot-text">Tier ${t + 1}</span>
+        </div>`).join("")}
+    </div>`).join("");
+
+  sidebar.innerHTML = TIERS.map((tier, t) => `
+    <div class="tier-panel">
+      <h4><span class="tier-dot t${t + 1}" style="width:10px;height:10px;border-radius:50%;display:inline-block;"></span>${tier.name}</h4>
+      <div class="chips">
+        ${tier.teams.map(team => `<span class="chip" id="chip-${t}-${slugify(team)}">${team}</span>`).join("")}
+      </div>
+    </div>`).join("");
+}
+
+function revealPick(pick, animate) {
+  const slot = document.getElementById(`slot-${slugify(pick.participant)}-${pick.tierIdx}`);
+  slot.classList.add("filled");
+  if (animate) slot.classList.add("reveal");
+  slot.querySelector(".slot-text").textContent = pick.team;
+  slot.querySelector(".tier-dot").classList.add(`t${pick.tierIdx + 1}`);
+  document.getElementById(`chip-${pick.tierIdx}-${slugify(pick.team)}`).classList.add("taken");
+}
+
+function setActiveCard(participant) {
+  document.querySelectorAll(".participant-card").forEach(c => c.classList.remove("active"));
+  if (participant) document.getElementById(`card-${slugify(participant)}`).classList.add("active");
+}
+
+function finishDraw() {
+  setActiveCard(null);
+  statusEl.innerHTML = `✅ Draw complete — good luck everyone!`;
+  auditLog.textContent = currentDraw.audit.join("\n");
+  auditBox.classList.remove("hidden");
+  copyBtn.classList.remove("hidden");
+}
+
+function runDraw(instant) {
+  const seed = seedInput.value.trim() || String(Date.now());
+  currentDraw = computeDraw(seed);
+  seedDisplay.textContent = `Seed: ${seed} (re-enter this seed to reproduce the draw)`;
+  startBtn.disabled = true;
+  instantBtn.disabled = true;
+  seedInput.disabled = true;
+  resetBtn.classList.remove("hidden");
+  renderBoard();
+
+  if (instant) {
+    currentDraw.picks.forEach(p => revealPick(p, false));
+    finishDraw();
+    return;
+  }
+
+  let i = 0;
+  const step = () => {
+    if (i >= currentDraw.picks.length) { finishDraw(); return; }
+    const pick = currentDraw.picks[i];
+    setActiveCard(pick.participant);
+    statusEl.innerHTML = `${TIERS[pick.tierIdx].name} — Pick ${pick.pickNum + 1} of ${PARTICIPANTS.length}: <strong>${pick.participant}</strong> draws… <span class="pick">${pick.team}</span>`;
+    revealPick(pick, true);
+    i++;
+    revealTimer = setTimeout(step, 900);
+  };
+  step();
+}
+
+function reset() {
+  clearTimeout(revealTimer);
+  currentDraw = null;
+  startBtn.disabled = false;
+  instantBtn.disabled = false;
+  seedInput.disabled = false;
+  resetBtn.classList.add("hidden");
+  copyBtn.classList.add("hidden");
+  auditBox.classList.add("hidden");
+  statusEl.textContent = "";
+  seedDisplay.textContent = "";
+  renderBoard();
+}
+
+copyBtn.addEventListener("click", () => {
+  const lines = ["2026 World Cup Sweepstake Draw", seedDisplay.textContent, ""];
+  PARTICIPANTS.forEach(p => lines.push(`${p}: ${currentDraw.results[p].join(", ")}`));
+  navigator.clipboard.writeText(lines.join("\n"));
+  copyBtn.textContent = "Copied!";
+  setTimeout(() => (copyBtn.textContent = "Copy Results"), 1500);
+});
+
+startBtn.addEventListener("click", () => runDraw(false));
+instantBtn.addEventListener("click", () => runDraw(true));
+resetBtn.addEventListener("click", reset);
+
+renderBoard();
+</script>
+</body>
+</html>

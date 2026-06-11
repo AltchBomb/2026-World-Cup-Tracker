@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>World Cup 2026 — Sweepstake Tracker</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2330;
+    --border: #2d3748;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --gold: #f0b429;
+    --green: #46a758;
+    --red: #e5484d;
+    --live: #ff4d4f;
+    --tier1: #e5484d;
+    --tier2: #f76808;
+    --tier3: #f0b429;
+    --tier4: #46a758;
+    --tier5: #0091ff;
+    --tier6: #8e4ec6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px 12px calc(24px + env(safe-area-inset-bottom));
+  }
+  .container { max-width: 560px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 14px; padding-top: 4px; }
+  header h1 { font-size: 1.35rem; letter-spacing: 0.3px; line-height: 1.3; }
+  header h1 .gold { color: var(--gold); }
+  header p { color: var(--muted); margin-top: 4px; font-size: 0.82rem; }
+
+  .updated {
+    text-align: center; font-size: 0.72rem; color: var(--muted);
+    margin-bottom: 14px; min-height: 16px;
+  }
+  .updated .live-dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green); margin-right: 5px; vertical-align: 1px;
+  }
+  .updated.error .live-dot { background: var(--red); }
+
+  .summary {
+    display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .summary .stat {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 999px;
+    padding: 6px 14px; font-size: 0.8rem; color: var(--muted);
+  }
+  .summary .stat strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* ---- Matches strip ---- */
+  .matches {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 16px;
+  }
+  .matches h3 {
+    font-size: 0.75rem; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.8px; margin-bottom: 8px;
+  }
+  .match-row {
+    display: flex; align-items: center; gap: 8px; padding: 7px 0;
+    font-size: 0.88rem;
+  }
+  .match-row + .match-row { border-top: 1px solid rgba(45, 55, 72, 0.5); }
+  .match-row .side { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; }
+  .match-row .side.away { justify-content: flex-end; text-align: right; }
+  .match-row .side .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .match-row .score {
+    flex-shrink: 0; font-weight: 800; font-variant-numeric: tabular-nums;
+    min-width: 52px; text-align: center; font-size: 0.92rem;
+  }
+  .match-row .score .pens { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+  .match-row .when {
+    flex-shrink: 0; width: 56px; text-align: right; font-size: 0.72rem; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .match-row .when.live { color: var(--live); font-weight: 700; animation: pulse 1.6s infinite; }
+  .match-row .when.ft { color: var(--text); font-weight: 700; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+  /* ---- Leaderboard cards ---- */
+  .board { display: flex; flex-direction: column; gap: 10px; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden;
+  }
+  .card.leader { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .card.champion-card { border-color: var(--gold); box-shadow: 0 0 16px rgba(240, 180, 41, 0.35); }
+
+  .card-head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 13px 14px;
+    width: 100%; background: none; border: none; color: inherit;
+    font: inherit; text-align: left; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .rank {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--panel-2); border: 1px solid var(--border);
+    font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .rank.r1 { background: var(--gold); border-color: var(--gold); color: #0d1117; }
+  .rank.r2 { background: #b9c2cc; border-color: #b9c2cc; color: #0d1117; }
+  .rank.r3 { background: #c98a4b; border-color: #c98a4b; color: #0d1117; }
+
+  .who { flex: 1; min-width: 0; }
+  .who .name { font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 6px; }
+  .who .flags { font-size: 0.95rem; margin-top: 3px; letter-spacing: 2px; line-height: 1; }
+  .who .flags .dead { opacity: 0.25; filter: grayscale(1); }
+
+  .nums { text-align: right; flex-shrink: 0; }
+  .nums .pts { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .nums .pts .unit { font-size: 0.7rem; font-weight: 600; color: var(--muted); margin-left: 2px; }
+  .nums .alive { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .nums .alive .dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green); margin-right: 4px;
+  }
+  .nums .alive.none .dot { background: var(--red); }
+
+  .chev {
+    flex-shrink: 0; color: var(--muted); transition: transform 0.25s;
+    font-size: 0.8rem; margin-left: 2px;
+  }
+  .card.open .chev { transform: rotate(180deg); }
+
+  /* ---- Expandable team list ---- */
+  .teams {
+    max-height: 0; overflow: hidden; transition: max-height 0.3s ease;
+    border-top: 0 solid var(--border);
+  }
+  .card.open .teams { max-height: 1100px; border-top: 1px solid var(--border); }
+
+  .team-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    flex-wrap: wrap;
+  }
+  .team-row + .team-row { border-top: 1px solid rgba(45, 55, 72, 0.5); }
+  .team-row .flag { font-size: 1.25rem; width: 28px; text-align: center; flex-shrink: 0; }
+  .team-row .tname { flex: 1; min-width: 0; font-size: 0.92rem; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .team-row .tier-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .team-row.out .flag { opacity: 0.3; filter: grayscale(1); }
+  .team-row.out .tname { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(139, 148, 158, 0.6); }
+
+  .badge {
+    font-size: 0.7rem; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+    flex-shrink: 0; white-space: nowrap; letter-spacing: 0.2px;
+  }
+  .badge.alive { background: rgba(70, 167, 88, 0.15); color: #6fcf85; border: 1px solid rgba(70, 167, 88, 0.4); }
+  .badge.out { background: rgba(229, 72, 77, 0.12); color: #f08084; border: 1px solid rgba(229, 72, 77, 0.35); }
+  .badge.champ { background: var(--gold); color: #0d1117; border: 1px solid var(--gold); }
+
+  .tpts {
+    width: 34px; text-align: right; flex-shrink: 0;
+    font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted);
+  }
+  .team-row .tpts.scored { color: var(--text); }
+
+  /* ---- Next fixture + odds ---- */
+  .fixture {
+    flex-basis: 100%; min-width: 0;
+    padding-left: 38px; margin-top: 6px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .fixture .fline {
+    font-size: 0.78rem; color: var(--muted);
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  }
+  .fixture .fline .vs { font-weight: 600; color: var(--text); }
+  .fixture .fline .live-tag { color: var(--live); font-weight: 700; animation: pulse 1.6s infinite; }
+  .oddsbar {
+    display: flex; height: 5px; border-radius: 3px; overflow: hidden;
+    background: var(--panel-2);
+  }
+  .oddsbar .seg-w { background: var(--green); }
+  .oddsbar .seg-d { background: #5b6470; }
+  .oddsbar .seg-l { background: var(--red); }
+  .odds-caption {
+    font-size: 0.7rem; color: var(--muted); display: flex; gap: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .odds-caption .w { color: #6fcf85; font-weight: 700; }
+
+  .t1 { background: var(--tier1); } .t2 { background: var(--tier2); } .t3 { background: var(--tier3); }
+  .t4 { background: var(--tier4); } .t5 { background: var(--tier5); } .t6 { background: var(--tier6); }
+
+  /* ---- Legend / footer ---- */
+  .legend {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; margin-top: 18px;
+  }
+  .legend h3 { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+  .legend .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+  .legend .row { display: flex; justify-content: space-between; font-size: 0.82rem; }
+  .legend .row span:first-child { color: var(--muted); }
+  .legend .row span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  footer { text-align: center; margin-top: 20px; color: var(--muted); font-size: 0.78rem; }
+  footer a { color: var(--muted); }
+
+  @media (min-width: 640px) {
+    body { padding-top: 32px; }
+    header h1 { font-size: 1.7rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🏆 <span class="gold">World Cup 2026</span><br>Sweepstake Tracker</h1>
+    <p>8 players · 6 teams each · live scores via ESPN</p>
+  </header>
+
+  <div class="updated" id="updated"></div>
+  <div class="summary" id="summary"></div>
+  <div class="matches" id="matches" hidden></div>
+  <div class="board" id="board"></div>
+
+  <div class="legend">
+    <h3>Points per stage reached</h3>
+    <div class="rows" id="legend-rows"></div>
+  </div>
+
+  <footer>Drawn 11 June 2026 · <a href="draw.html">view the original draw</a></footer>
+</div>
+
+<script src="data.js"></script>
+<script>
+const REFRESH_MS = 60_000;
+const CACHE_KEY = "wc26-tracker-v2";
+
+// ESPN displayName -> our team name (identity for unchanged names)
+const ESPN_TO_OUR = {};
+Object.keys(TEAM_TIER).forEach(t => (ESPN_TO_OUR[ESPN_NAME[t] || t] = t));
+
+// ---- Fetch + slim the ESPN payload to just what we render ----
+async function fetchMatches() {
+  const res = await fetch(API_URL);
+  if (!res.ok) throw new Error(`API ${res.status}`);
+  const data = await res.json();
+  return (data.events || []).map(e => {
+    const comp = e.competitions[0];
+    const sides = comp.competitors.map(c => ({
+      our: ESPN_TO_OUR[c.team.displayName] || null,  // null = placeholder like "Group A Winner"
+      label: c.team.shortDisplayName || c.team.displayName,
+      home: c.homeAway === "home",
+      score: c.score,
+      pens: c.shootoutScore,
+      winner: c.winner === true,
+    }));
+    const ml = comp.odds?.[0]?.moneyline;
+    const oddsOf = side => ml?.[side]?.close?.odds ?? ml?.[side]?.open?.odds ?? null;
+    return {
+      odds: ml ? { home: oddsOf("home"), away: oddsOf("away"), draw: oddsOf("draw") } : null,
+      stage: SLUG_TO_STAGE[e.season.slug] || null,   // null = 3rd-place match (ignored for scoring)
+      date: e.date,
+      state: comp.status.type.state,                  // pre | in | post
+      completed: comp.status.type.completed,
+      clock: comp.status.displayClock,
+      detail: comp.status.type.shortDetail,
+      sides,
+    };
+  });
+}
+
+// ---- Derive each team's furthest stage + alive/out from the match list ----
+function computeStatuses(matches) {
+  const status = {};
+  Object.keys(TEAM_TIER).forEach(t => (status[t] = { stage: "group", out: false }));
+
+  const bump = (team, stage) => {
+    if (STAGE_ORDER.indexOf(stage) > STAGE_ORDER.indexOf(status[team].stage)) {
+      status[team].stage = stage;
+    }
+  };
+
+  const r32Teams = new Set();
+  let r32Known = 0;
+
+  for (const m of matches) {
+    if (!m.stage) continue; // 3rd-place match: both teams already out at SF
+    const real = m.sides.filter(s => s.our);
+
+    for (const s of real) bump(s.our, m.stage);
+
+    if (m.stage === "r32") {
+      real.forEach(s => r32Teams.add(s.our));
+      if (real.length === 2) r32Known++;
+    }
+
+    // Completed knockout match: loser is out at that stage; final winner is champion
+    if (m.stage !== "group" && m.completed && real.length === 2) {
+      const winner = real.find(s => s.winner);
+      const loser = real.find(s => !s.winner);
+      if (winner && loser) {
+        status[loser.our].out = true;
+        if (m.stage === "final") bump(winner.our, "champion");
+      }
+    }
+  }
+
+  // Once the full R32 field is known (16 ties, 32 real teams), everyone absent
+  // from it was eliminated in the group stage.
+  if (r32Known === 16) {
+    Object.keys(status).forEach(t => {
+      if (!r32Teams.has(t)) status[t] = { stage: "group", out: true };
+    });
+  }
+
+  // Manual overrides from data.js win over everything
+  Object.entries(OVERRIDES).forEach(([team, raw]) => {
+    if (!(team in status)) return;
+    const out = raw.startsWith("out:");
+    const stage = out ? raw.slice(4) : raw;
+    if (STAGE_ORDER.includes(stage)) status[team] = { stage, out };
+  });
+
+  return status;
+}
+
+// ---- Standings ----
+function buildStandings(status) {
+  const standings = PARTICIPANTS.map(p => {
+    const teams = p.teams.map(name => {
+      const s = status[name];
+      return { name, ...s, points: POINTS[s.stage] };
+    });
+    return {
+      name: p.name,
+      teams,
+      points: teams.reduce((sum, t) => sum + t.points, 0),
+      alive: teams.filter(t => !t.out).length,
+      hasChampion: teams.some(t => t.stage === "champion" && !t.out),
+    };
+  });
+  standings.sort((a, b) => b.points - a.points || b.alive - a.alive || a.name.localeCompare(b.name));
+  let rank = 0;
+  return standings.map((s, i) => {
+    if (i === 0 || s.points !== standings[i - 1].points || s.alive !== standings[i - 1].alive) rank = i + 1;
+    return { ...s, rank };
+  });
+}
+
+// ---- Next fixture + odds helpers ----
+
+// American odds string ("-230", "+500", "EVEN") -> implied probability
+function impliedProb(odds) {
+  if (odds == null) return null;
+  if (/even/i.test(odds)) return 0.5;
+  const v = parseFloat(odds);
+  if (isNaN(v)) return null;
+  return v < 0 ? -v / (-v + 100) : 100 / (v + 100);
+}
+
+// Win/draw/loss % from this team's perspective, vig removed. Null if no odds.
+function matchProbs(match, ourTeam) {
+  if (!match.odds) return null;
+  const pH = impliedProb(match.odds.home);
+  const pA = impliedProb(match.odds.away);
+  const pD = impliedProb(match.odds.draw);
+  if (pH == null || pA == null || pD == null) return null;
+  const total = pH + pA + pD;
+  const isHome = match.sides.find(s => s.our === ourTeam)?.home;
+  const win = (isHome ? pH : pA) / total;
+  const loss = (isHome ? pA : pH) / total;
+  return { win: Math.round(win * 100), draw: Math.round((pD / total) * 100), loss: Math.round(loss * 100) };
+}
+
+// Earliest not-finished match involving the team (live match counts)
+function nextFixtures(matches) {
+  const next = {};
+  matches
+    .filter(m => m.state !== "post")
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+    .forEach(m => m.sides.forEach(s => {
+      if (s.our && !next[s.our]) next[s.our] = m;
+    }));
+  return next;
+}
+
+function fixtureHtml(team, match) {
+  if (!match) return "";
+  const us = match.sides.find(s => s.our === team);
+  const opp = match.sides.find(s => s !== us);
+  const oppName = opp.our ? `${TEAM_FLAG[opp.our]} ${opp.our}` : `⏳ ${opp.label}`;
+
+  let when;
+  if (match.state === "in") {
+    const home = match.sides.find(s => s.home) || match.sides[0];
+    const away = match.sides.find(s => !s.home) || match.sides[1];
+    when = `<span class="live-tag">● LIVE ${home.score ?? ""}–${away.score ?? ""} (${match.clock || ""})</span>`;
+  } else {
+    when = new Date(match.date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) +
+      " · " + new Date(match.date).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  }
+
+  const probs = match.state === "pre" ? matchProbs(match, team) : null;
+  const oddsHtml = probs ? `
+    <div class="oddsbar">
+      <span class="seg-w" style="flex:${probs.win}"></span>
+      <span class="seg-d" style="flex:${probs.draw}"></span>
+      <span class="seg-l" style="flex:${probs.loss}"></span>
+    </div>
+    <div class="odds-caption">
+      <span class="w">Win ${probs.win}%</span><span>Draw ${probs.draw}%</span><span>Loss ${probs.loss}%</span>
+    </div>` : "";
+
+  return `
+    <div class="fixture">
+      <div class="fline">Next: <span class="vs">vs ${oppName}</span><span>· ${when}</span></div>
+      ${oddsHtml}
+    </div>`;
+}
+
+// ---- Rendering ----
+const openCards = new Set();
+
+function statusBadge(t) {
+  if (t.stage === "champion" && !t.out) return `<span class="badge champ">🏆 Champion</span>`;
+  if (t.out) return `<span class="badge out">Out · ${STAGE_LABELS[t.stage]}</span>`;
+  return `<span class="badge alive">${STAGE_LABELS[t.stage]}</span>`;
+}
+
+function flagFor(side) {
+  return side.our ? TEAM_FLAG[side.our] : "⏳";
+}
+
+function renderMatches(matches) {
+  const box = document.getElementById("matches");
+  const today = new Date().toDateString();
+  let shown = matches.filter(m => m.state === "in");
+  let title = "Live now";
+
+  if (!shown.length) {
+    shown = matches.filter(m => new Date(m.date).toDateString() === today);
+    title = "Today's matches";
+  }
+  if (!shown.length) {
+    const next = matches.filter(m => m.state === "pre").sort((a, b) => new Date(a.date) - new Date(b.date))[0];
+    if (next) {
+      const day = new Date(next.date).toDateString();
+      shown = matches.filter(m => new Date(m.date).toDateString() === day);
+      title = "Next matches — " + new Date(next.date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+    }
+  }
+  if (!shown.length) { box.hidden = true; return; }
+
+  const rows = shown
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+    .map(m => {
+      const home = m.sides.find(s => s.home) || m.sides[0];
+      const away = m.sides.find(s => !s.home) || m.sides[1];
+      let score, when;
+      if (m.state === "pre") {
+        score = "vs";
+        when = `<span class="when">${new Date(m.date).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>`;
+      } else {
+        const pens = home.pens != null && away.pens != null
+          ? ` <span class="pens">(${home.pens}–${away.pens} pens)</span>` : "";
+        score = `${home.score ?? ""}–${away.score ?? ""}${pens}`;
+        when = m.state === "in"
+          ? `<span class="when live">● ${m.clock || "LIVE"}</span>`
+          : `<span class="when ft">FT</span>`;
+      }
+      return `
+        <div class="match-row">
+          <span class="side"><span>${flagFor(home)}</span><span class="nm">${home.label}</span></span>
+          <span class="score">${score}</span>
+          <span class="side away"><span class="nm">${away.label}</span><span>${flagFor(away)}</span></span>
+          ${when}
+        </div>`;
+    }).join("");
+
+  box.innerHTML = `<h3>${title}</h3>${rows}`;
+  box.hidden = false;
+}
+
+function renderBoard(status, matches) {
+  const standings = buildStandings(status);
+  const next = nextFixtures(matches);
+  const allTeams = standings.flatMap(s => s.teams);
+  const aliveCount = allTeams.filter(t => !t.out).length;
+  const furthest = allTeams.reduce((m, t) => Math.max(m, STAGE_ORDER.indexOf(t.stage)), 0);
+  const champion = allTeams.find(t => t.stage === "champion" && !t.out);
+
+  document.getElementById("summary").innerHTML = `
+    <span class="stat">⚽️ <strong>${aliveCount}</strong>/48 teams alive</span>
+    <span class="stat">${champion
+      ? `🏆 <strong>${TEAM_FLAG[champion.name]} ${champion.name}</strong> are champions`
+      : `📅 <strong>${STAGE_LABELS[STAGE_ORDER[furthest]]}</strong>`}</span>`;
+
+  const anyScored = standings.some(s => s.points > 0);
+
+  document.getElementById("board").innerHTML = standings.map(s => {
+    const id = s.name.replace(/\W/g, "");
+    return `
+    <div class="card${s.rank === 1 && anyScored ? " leader" : ""}${s.hasChampion ? " champion-card" : ""}${openCards.has(id) ? " open" : ""}" data-id="${id}">
+      <button class="card-head" aria-expanded="${openCards.has(id)}">
+        <span class="rank${s.rank <= 3 && anyScored ? " r" + s.rank : ""}">${s.rank}</span>
+        <span class="who">
+          <span class="name">${s.name}${s.hasChampion ? " 🏆" : ""}</span>
+          <span class="flags">${s.teams.map(t =>
+            `<span class="${t.out ? "dead" : ""}">${TEAM_FLAG[t.name]}</span>`).join("")}</span>
+        </span>
+        <span class="nums">
+          <span class="pts">${s.points}<span class="unit">pts</span></span>
+          <span class="alive${s.alive === 0 ? " none" : ""}"><span class="dot"></span>${s.alive}/6 alive</span>
+        </span>
+        <span class="chev">▼</span>
+      </button>
+      <div class="teams">
+        ${s.teams.map(t => `
+          <div class="team-row${t.out ? " out" : ""}">
+            <span class="flag">${TEAM_FLAG[t.name]}</span>
+            <span class="tname"><span class="tier-dot t${TEAM_TIER[t.name]}"></span>${t.name}</span>
+            ${statusBadge(t)}
+            <span class="tpts${t.points > 0 ? " scored" : ""}">${t.points > 0 ? "+" + t.points : "—"}</span>
+            ${t.out ? "" : fixtureHtml(t.name, next[t.name])}
+          </div>`).join("")}
+      </div>
+    </div>`;
+  }).join("");
+
+  document.querySelectorAll(".card-head").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const card = btn.closest(".card");
+      const open = card.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open);
+      if (open) openCards.add(card.dataset.id); else openCards.delete(card.dataset.id);
+    });
+  });
+}
+
+function setUpdated(ts, fromCache) {
+  const el = document.getElementById("updated");
+  const time = new Date(ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  el.classList.toggle("error", !!fromCache);
+  el.innerHTML = fromCache
+    ? `<span class="live-dot"></span>offline — showing data from ${time}`
+    : `<span class="live-dot"></span>live · updated ${time}`;
+}
+
+// ---- Refresh loop ----
+let lastFetch = 0;
+
+async function refresh() {
+  try {
+    const matches = await fetchMatches();
+    lastFetch = Date.now();
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: lastFetch, matches }));
+    renderMatches(matches);
+    renderBoard(computeStatuses(matches), matches);
+    setUpdated(lastFetch, false);
+  } catch (err) {
+    console.warn("Fetch failed:", err);
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached) {
+      const { ts, matches } = JSON.parse(cached);
+      renderMatches(matches);
+      renderBoard(computeStatuses(matches), matches);
+      setUpdated(ts, true);
+    } else {
+      renderBoard(computeStatuses([]), []);
+      document.getElementById("updated").innerHTML = "couldn't reach the scores API — showing pre-tournament state";
+    }
+  }
+}
+
+document.getElementById("legend-rows").innerHTML = STAGE_ORDER.slice(1).map(s =>
+  `<div class="row"><span>${STAGE_LABELS[s]}</span><span>${POINTS[s]} pts</span></div>`).join("");
+
+refresh();
+setInterval(() => { if (document.visibilityState === "visible") refresh(); }, REFRESH_MS);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && Date.now() - lastFetch > REFRESH_MS) refresh();
+});
+</script>
+</body>
+</html>
